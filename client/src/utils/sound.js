@@ -81,7 +81,7 @@ function playSfx(name, fallback) {
   if (!enabled) return
   if (sfxCache[name] === false) { fallback(); return }
   try {
-    const a = sfxCache[name] || new Audio(`/sfx/${name}.mp3`)
+    const a = sfxCache[name] || new Audio(`${import.meta.env.BASE_URL}sfx/${name}.mp3`)
     if (!sfxCache[name]) {
       a.addEventListener('error', () => { sfxCache[name] = false }, { once: true })
       sfxCache[name] = a
@@ -97,8 +97,8 @@ function playSfx(name, fallback) {
 //   normal.mp3   平时大厅/普通对局
 //   intense.mp3  ALL-IN / 慢摊牌时的紧张曲
 const BGM_FILES = {
-  normal:  '/bgm/normal.mp3',
-  intense: '/bgm/intense.mp3'
+  normal:  `${import.meta.env.BASE_URL}bgm/normal.mp3`,
+  intense: `${import.meta.env.BASE_URL}bgm/intense.mp3`
 }
 const BGM_TARGET_VOL = { normal: 0.35, intense: 0.55 }
 let htmlBgm = null

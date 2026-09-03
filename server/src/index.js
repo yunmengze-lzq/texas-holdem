@@ -1,5 +1,7 @@
 'use strict';
-require('dotenv').config();
+const path = require('path');
+// 从 server 目录加载 .env，避免受 PM2/进程 cwd 影响导致配置丢失
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const express=require('express');
 const http=require('http');
 const{Server}=require('socket.io');
@@ -39,7 +41,6 @@ app.use(express.json({limit:'1mb'}));
 app.set('trust proxy',true);
 
 // ── 前端静态文件 (SPA) ─────────────────────────────────────
-const path = require('path');
 const DIST_PATH = path.join(__dirname, '../../client/dist');
 app.use(express.static(DIST_PATH, { dotfiles: 'ignore' }));
 
