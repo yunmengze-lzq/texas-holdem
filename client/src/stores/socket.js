@@ -13,6 +13,7 @@ export const useSocketStore = defineStore('socket', () => {
   const roomId       = ref('')
   const handResult   = ref(null)
   const runOutMode   = ref(false)
+  const runOutDealCount = ref(0)   // 慢翻牌已揭示张数
   const emotes       = ref([])  // 飞行中的表情包列表
   const timer        = ref({ playerId: null, seconds: 30, remaining: 30 })
   const readyForNext = ref(false)
@@ -158,6 +159,8 @@ export const useSocketStore = defineStore('socket', () => {
     // 多人 all-in 慢翻牌开始信号
     socket.value.on('runOutStart', () => { runOutMode.value = true })
     socket.value.on('runOutEnd',   () => { runOutMode.value = false })
+    // 慢翻牌逐张揭示信号：驱动翻牌动画/暂停感
+    socket.value.on('runOutDeal',  d => { runOutDealCount.value = (d?.count ?? 0) })
     socket.value.on('emote', e => {
       // 只保留最近 6 个，FIFO
       emotes.value = [...emotes.value.slice(-5), { ...e, _key: e.time + '_' + e.fromId + '_' + e.toId }]
@@ -287,7 +290,7 @@ export const useSocketStore = defineStore('socket', () => {
 
   return {
     socket, connected, gameState, roomConfig, roomCode, roomId,
-    handResult, runOutMode, emotes, timer, readyForNext, error, theme, cardBack,
+    handResult, runOutMode, runOutDealCount, emotes, timer, readyForNext, error, theme, cardBack,
     myId, me, isMyTurn, callAmount, isHost, imSeated, imBroke,
     setTheme, setCardBack,
     connect, disconnect, createRoom, joinRoom,

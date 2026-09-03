@@ -172,8 +172,9 @@ class PokerGame{
     if(!p||!p.seated)return{error:'未在座位上'};
     if(this.stage!=='waiting')return{error:'游戏进行中，无法离座'};
     if(p.seatIdx!==null)this.seats[p.seatIdx]=null;
-    p.seatIdx=null;p.seated=false;p.chips=0;
-    return{ok:true};
+    p.seatIdx=null;p.seated=false;
+    // 保留余额，避免离座时筹码凭空消失（恢复座位时可继续用）
+    return{ok:true,chips:p.chips};
   }
 
   /** 完全离开（断线/主动退出）
@@ -411,7 +412,7 @@ class PokerGame{
 
   _runItOut(){
     const alive=this.players.filter(p=>p.seated&&!p.folded&&p.cards.length>0);
-    this.winRates=calcWinRates(alive,this.communityCards,600);
+    this.winRates=calcWinRates(alive,this.communityCards,1500);
     this.revealedPlayers=alive.map(p=>p.id);
     // 不再一次性发完所有牌，而是返回一个标记，让 index.js 分阶段广播
     // 标记 runOut=true 后，外层会用 dealOneCard 一张张翻

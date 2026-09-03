@@ -158,26 +158,29 @@ function broadcastState(room,result){
   }
 }
 
-/** 多人 all-in 慢翻牌：每张牌之间停顿 1.4s，最后一张后 1.6s 再结算 */
+/** 多人 all-in 慢翻牌：逐张揭示，放慢节奏营造紧张感 */
 function runOutShowdown(room){
-  const STEP=1400;   // 每翻一组牌的间隔
-  const FINAL=1600;  // 翻完到结算的间隔
-  function step(){
+  const FIRST=2400;  // ALL-IN 动画后到首张牌的时间
+  const STEP=2200;   // 每翻一张的间隔
+  const FINAL=2600;  // 翻完到结算的停顿
+  function reveal(){
     const r=getRoom(room.id);if(!r)return;
-    const more=r.game.dealOneCommunityCard();
-    // 广播翻牌状态
+    const more=r.game.dealOneCommunityCard();     // 再翻
+    // 通知前端"即将揭示"某张牌，驱动翻牌动画
+    io.to(room.id).emit('runOutDeal',{count:r.game.communityCards.length});
+    // 广播新状态（runOut 标记保持，前端隐藏普通回合 UI）
     for(const p of r.game.players){
       io.to(`user:${p.id}`).emit('gameState',{ok:true,runOut:true,state:r.game.getPublicState(p.id)});
     }
     if(more){
-      setTimeout(step,STEP);
+      setTimeout(reveal,STEP);
     }else{
       // 翻完所有牌，停顿后结算
       setTimeout(()=>{
         const r3=getRoom(room.id);if(!r3)return;
         const final=r3.game.finishShowdown();
         if(final.ok){
-          io.to(r3.id).emit('runOutEnd',{}); // ★ 显式通知前端清掉慢翻牌横幅
+          io.to(r3.id).emit('runOutEnd',{}); // 显式通知前端清掉慢翻牌横幅
           for(const p of r3.game.players){
             io.to(`user:${p.id}`).emit('gameState',{...final,state:r3.game.getPublicState(p.id)});
           }
@@ -201,7 +204,7 @@ function runOutShowdown(room){
     }
   }
   // 第一张延迟稍长，让 ALL-IN 动画有时间播放
-  setTimeout(step,1800);
+  setTimeout(reveal,FIRST);
 }
 
 /** roomUpdate 包含所有人的 seated 状态，供前端正确渲染 */

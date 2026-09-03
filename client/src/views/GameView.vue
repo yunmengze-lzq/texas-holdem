@@ -76,7 +76,7 @@
 
         <!-- 中央：公共牌 + 底池 -->
         <div class="table-center">
-          <div class="community-row">
+          <div class="community-row" :class="{ 'reveal-pulse': revealPulse }">
             <TransitionGroup name="card-deal">
               <CardComponent
                 v-for="(c,i) in gs?.communityCards || []"
@@ -248,8 +248,10 @@
 
     <!-- ── 慢翻牌横幅（多人 all-in 时显示） ─────────────────── -->
     <Transition name="flash">
-      <div v-if="runOutMode" class="runout-banner">
+      <div v-if="runOutMode" class="runout-banner" :class="{ 'reveal-pulse': revealPulse }">
+        <span class="xb-cnt">ALIVE</span>
         🎴 RUN IT OUT · 慢慢翻牌
+        <span class="xb-dots"><i>.</i><i>.</i><i>.</i></span>
       </div>
     </Transition>
 
@@ -353,7 +355,7 @@ import ActionPanel   from '@/components/ActionPanel.vue'
 const router    = useRouter()
 const store     = useSocketStore()
 const authStore = useAuthStore()
-const { gameState: gs, roomConfig, theme, cardBack, timer, isMyTurn, isHost, runOutMode } = storeToRefs(store)
+const { gameState: gs, roomConfig, theme, cardBack, timer, isMyTurn, isHost, runOutMode, runOutDealCount } = storeToRefs(store)
 
 // ── 基础 computed ────────────────────────────────────────────
 const maxSeats    = computed(() => roomConfig.value?.maxPlayers || 6)
@@ -521,6 +523,14 @@ watch(gs, (s) => {
   }
   lastActionLogLen = log.length
 }, { deep: true })
+
+// ── 慢翻牌悬念动画：每揭示一张，触发"牌面翻转"+ 心跳节奏 ──
+const revealPulse = ref(false)
+watch(runOutDealCount, () => {
+  revealPulse.value = false
+  requestAnimationFrame(() => { revealPulse.value = true })
+  setTimeout(() => { revealPulse.value = false }, 700)
+})
 
 // ── 接管 handResult：不再用弹窗，改为牌桌中央横幅
 const countdown = ref(5)
@@ -1089,10 +1099,23 @@ const CARD_BACKS = [
   0%,100% { transform:translateX(-50%) scale(1); box-shadow:0 0 30px rgba(251,191,36,.5); }
   50%     { transform:translateX(-50%) scale(1.05); box-shadow:0 0 50px rgba(251,191,36,.8); }
 }
+/* 每张牌揭示时的"心跳"白闪 */
+.reveal-pulse { animation:revealFlash .7s ease-out; }
+@keyframes revealFlash {
+  0%   { filter:brightness(2.2); transform:scale(1.04); }
+  100% { filter:brightness(1);   transform:scale(1); }
+}
 
 /* 慢翻牌模式下的卡牌：动画更慢、更戏剧化 */
 .runout-mode .card-deal-enter-active { transition:all 1.1s cubic-bezier(.34,1.56,.64,1) !important; }
 .runout-mode .card-deal-enter-from   { opacity:0 !important; transform:scale(.3) translateY(-50px) rotateY(180deg) !important; }
+
+/* 慢翻牌横幅里的装饰 */
+.runout-banner .xb-dots { display:inline-block; margin-left:6px; letter-spacing:4px; font-size:11px; }
+.runout-banner .xb-dots i { animation:xbDot 1.2s infinite; opacity:.3; }
+.runout-banner .xb-dots i:nth-child(2){ animation-delay:.2s; }
+.runout-banner .xb-dots i:nth-child(3){ animation-delay:.4s; }
+@keyframes xbDot { 0%,100%{opacity:.2} 50%{opacity:1} }
 
 /* ── 表情包浮动菜单（点击头像旁就地展开）─────────────── */
 .emote-mask { position:fixed; inset:0; z-index:69; background:transparent; }
